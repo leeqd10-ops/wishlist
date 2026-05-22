@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🪵 许愿树 · 心愿单</title>
+<style>
+  /* ── Reset & Base ── */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+    background: #3e2723;  /* deep wood base */
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+
+  /* ── Main Frame (wood plank) ── */
+  .frame {
+    width: 1100px; max-width: 100%;
+    background: #5d4037;  /* warm brown */
+    border-radius: 24px; padding: 16px;
+    box-shadow:
+      0 20px 60px rgba(0,0,0,.6),
+      inset 0 1px 0 rgba(255,255,255,.12),
+      inset 0 -1px 0 rgba(0,0,0,.25);
+    position: relative;
+    overflow: hidden;
+  }
+  /* Wood grain overlay */
+  .frame::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px, rgba(0,0,0,.03) 2px, transparent 4px,
+      rgba(255,255,255,.02) 5px, transparent 7px
+    );
+    pointer-events: none; z-index: 1;
+  }
+
+  /* ── Inner Container ── */
+  .container {
+    display: flex; gap: 16px; position: relative; z-index: 2;
+    min-height: 600px; max-height: 80vh;
+  }
+
+  /* ── Left Panel (Input) ── */
+  .left {
+    flex: 0 0 340px;
+    background: #4e342e;
+    border-radius: 16px; padding: 28px 24px;
+    display: flex; flex-direction: column;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.2);
+    position: relative;
+  }
+  .left::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #8d6e63, #a1887f, #8d6e63);
+    border-radius: 16px 16px 0 0;
+  }
+  .left h2 {
+    color: #d7ccc8; font-size: 22px; font-weight: 700;
+    margin-bottom: 4px; letter-spacing: 2px;
+  }
+  .left .subtitle {
+    color: #8d6e63; font-size: 13px; margin-bottom: 20px;
+  }
+
+  /* input field */
+  .left textarea {
+    flex: 1; min-height: 180px; resize: vertical;
+    background: #3e2723; color: #d7ccc8;
+    border: 2px solid #5d4037; border-radius: 12px;
+    padding: 16px; font-size: 15px; line-height: 1.7;
+    font-family: inherit; outline: none;
+    transition: border-color .2s;
+  }
+  .left textarea:focus { border-color: #a1887f; }
+  .left textarea::placeholder { color: #6d4c41; }
+
+  /* name input */
+  .name-row {
+    display: flex; gap: 10px; margin: 12px 0;
+  }
+  .name-row input {
+    flex: 1;
+    background: #3e2723; color: #d7ccc8;
+    border: 2px solid #5d4037; border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; outline: none;
+    font-family: inherit; transition: border-color .2s;
+  }
+  .name-row input:focus { border-color: #a1887f; }
+  .name-row input::placeholder { color: #6d4c41; }
+
+  /* wish button */
+  .btn-wish {
+    background: linear-gradient(135deg, #8d6e63, #6d4c41);
+    color: #efebe9; border: none; border-radius: 12px;
+    padding: 14px 24px; font-size: 18px; font-weight: 700;
+    cursor: pointer; letter-spacing: 4px;
+    transition: all .2s; position: relative;
+    overflow: hidden;
+  }
+  .btn-wish:hover {
+    background: linear-gradient(135deg, #a1887f, #8d6e63);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,.3);
+  }
+  .btn-wish:active { transform: translateY(0); }
+  .btn-wish:disabled {
+    opacity: .5; cursor: not-allowed; transform: none;
+  }
+
+  /* ── Right Panel (Messages) ── */
+  .right {
+    flex: 1; min-width: 0;
+    background: #4e342e;
+    border-radius: 16px; padding: 24px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.2);
+    display: flex; flex-direction: column;
+    position: relative; overflow: hidden;
+  }
+  .right::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #8d6e63, #a1887f, #8d6e63);
+    border-radius: 16px 16px 0 0;
+  }
+  .right h3 {
+    color: #bcaaa4; font-size: 15px; font-weight: 600;
+    margin-bottom: 16px; letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .right h3 span { color: #8d6e63; margin-left: 6px; }
+
+  .wish-list {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+    padding-right: 4px;
+  }
+  .wish-list::-webkit-scrollbar { width: 4px; }
+  .wish-list::-webkit-scrollbar-track { background: transparent; }
+  .wish-list::-webkit-scrollbar-thumb { background: #5d4037; border-radius: 4px; }
+
+  .wish-card {
+    background: #3e2723; border-radius: 10px;
+    padding: 14px 16px; animation: fadeIn .3s ease;
+  }
+  .wish-card .wish-text {
+    color: #d7ccc8; font-size: 14px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .wish-card .wish-meta {
+    display: flex; justify-content: space-between;
+    margin-top: 8px; font-size: 11px;
+  }
+  .wish-card .wish-author {
+    color: #a1887f; font-weight: 600;
+  }
+  .wish-card .wish-time {
+    color: #6d4c41;
+  }
+
+  /* empty state */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: #6d4c41; gap: 8px;
+  }
+  .empty-state .icon { font-size: 48px; opacity: .5; }
+  .empty-state .text { font-size: 14px; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: #3e2723; color: #d7ccc8; padding: 12px 28px;
+    border-radius: 12px; font-size: 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+    border: 1px solid #5d4037; z-index: 100;
+    opacity: 0; transition: opacity .3s, transform .3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── Responsive ── */
+  @media (max-width: 780px) {
+    .container { flex-direction: column; max-height: none; }
+    .left { flex: none; }
+    .right { min-height: 300px; max-height: 400px; }
+  }
+
+  /* ── Clear button ── */
+  .clear-btn {
+    position: absolute; top: 14px; right: 14px;
+    background: transparent; border: 1px solid #5d4037; color: #6d4c41;
+    border-radius: 8px; padding: 4px 10px; font-size: 11px;
+    cursor: pointer; transition: all .2s; z-index: 3;
+  }
+  .clear-btn:hover { background: #5d4037; color: #d7ccc8; }
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <div class="container">
+
+    <!-- Left: Input -->
+    <div class="left">
+      <h2>🌲 许愿树</h2>
+      <div class="subtitle">写下你的心愿，挂在树上</div>
+
+      <textarea id="wishInput" placeholder="写下你的心愿…&#10;&#10;比如：&#10;· 希望家人健康平安&#10;· 找到一份好工作&#10;· 世界和平" maxlength="500"></textarea>
+
+      <div class="name-row">
+        <input id="nameInput" type="text" placeholder="你的名字（可选）" maxlength="20">
+      </div>
+
+      <button class="btn-wish" id="wishBtn">✨ 许 愿</button>
+    </div>
+
+    <!-- Right: Board -->
+    <div class="right">
+      <h3>📜 心愿墙 <span id="count">0</span></h3>
+      <div class="wish-list" id="wishList">
+        <div class="empty-state" id="emptyState">
+          <div class="icon">🌿</div>
+          <div class="text">还没有心愿，许下第一个吧</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Data ──
+  const STORAGE_KEY = 'wish_tree_wishes';
+  let wishes = [];
+
+  // ── DOM references ──
+  const wishInput = document.getElementById('wishInput');
+  const nameInput  = document.getElementById('nameInput');
+  const wishBtn    = document.getElementById('wishBtn');
+  const wishList   = document.getElementById('wishList');
+  const emptyState = document.getElementById('emptyState');
+  const countEl    = document.getElementById('count');
+  const toast      = document.getElementById('toast');
+
+  // ── Load from storage ──
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) wishes = JSON.parse(raw);
+    } catch(e) { wishes = []; }
+    render();
+  }
+
+  // ── Save to storage ──
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+    render();
+  }
+
+  // ── Render ──
+  function render() {
+    // Clear list
+    wishList.innerHTML = '';
+
+    if (wishes.length === 0) {
+      wishList.appendChild(emptyState);
+      countEl.textContent = '0';
+      return;
+    }
+
+    countEl.textContent = wishes.length;
+
+    // Render in reverse order (newest first)
+    for (let i = wishes.length - 1; i >= 0; i--) {
+      const w = wishes[i];
+      const card = document.createElement('div');
+      card.className = 'wish-card';
+
+      const text = document.createElement('div');
+      text.className = 'wish-text';
+      text.textContent = w.text;
+
+      const meta = document.createElement('div');
+      meta.className = 'wish-meta';
+
+      const author = document.createElement('span');
+      author.className = 'wish-author';
+      author.textContent = w.name || '匿名';
+
+      const time = document.createElement('span');
+      time.className = 'wish-time';
+      time.textContent = w.time;
+
+      meta.appendChild(author);
+      meta.appendChild(time);
+      card.appendChild(text);
+      card.appendChild(meta);
+      wishList.appendChild(card);
+    }
+  }
+
+  // ── Add a wish ──
+  function addWish() {
+    const text = wishInput.value.trim();
+    if (!text) {
+      showToast('📝 先写下心愿吧');
+      return;
+    }
+
+    const name = nameInput.value.trim() || '匿名';
+    const now = new Date();
+    const timeStr = now.toLocaleString('zh-CN', {
+      month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit'
+    });
+
+    wishes.push({
+      id: Date.now() + Math.random().toString(36).slice(2, 8),
+      text: text,
+      name: name,
+      time: timeStr,
+      ts: now.getTime()
+    });
+
+    save();
+    wishInput.value = '';
+    showToast('✨ 心愿已挂在树上！');
+    wishInput.focus();
+  }
+
+  // ── Toast ──
+  let toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // ── Events ──
+  wishBtn.addEventListener('click', addWish);
+
+  wishInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      addWish();
+    }
+  });
+
+  // ── Init ──
+  load();
+</script>
+</body>
+</html>
